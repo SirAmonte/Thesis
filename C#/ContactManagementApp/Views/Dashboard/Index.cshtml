@@ -1,0 +1,161 @@
+@model ContactManagementApp.WebUI.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="page-header">
+    <h1 class="page-title">Overview</h1>
+    <a asp-controller="Contacts" asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i> Add Contact
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon blue"><i class="bi bi-people-fill"></i></div>
+            <div>
+                <div class="stat-number">@Model.TotalContacts</div>
+                <div class="stat-label">Total Contacts</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon green"><i class="bi bi-person-check-fill"></i></div>
+            <div>
+                <div class="stat-number">@Model.ClientCount</div>
+                <div class="stat-label">Clients</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon orange"><i class="bi bi-truck"></i></div>
+            <div>
+                <div class="stat-number">@Model.SupplierCount</div>
+                <div class="stat-label">Suppliers</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon purple"><i class="bi bi-briefcase-fill"></i></div>
+            <div>
+                <div class="stat-number">@Model.EmployeeCount</div>
+                <div class="stat-label">Employees</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="section-card">
+            <div class="section-card-header">
+                <div class="section-card-title">
+                    <i class="bi bi-chat-dots text-primary"></i> Recent Interactions
+                </div>
+            </div>
+            <div class="section-card-body">
+                @if (!Model.RecentInteractions.Any())
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-chat-dots"></i>
+                        No interactions yet.
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Contact</th>
+                                    <th>Type</th>
+                                    <th>Description</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var i in Model.RecentInteractions)
+                                {
+                                    <tr>
+                                        <td>
+                                            <a asp-controller="Contacts" asp-action="Detail"
+                                               asp-route-id="@i.ContactId" class="fw-600 text-decoration-none">
+                                                @i.ContactName
+                                            </a>
+                                        </td>
+                                        <td>
+                                            <span class="badge-type badge-@i.Type.ToLower()">@i.Type</span>
+                                        </td>
+                                        <td class="text-muted" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                                            @i.Description
+                                        </td>
+                                        <td class="text-muted-sm">@i.Date.ToString("MMM d, yyyy")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="section-card">
+            <div class="section-card-header">
+                <div class="section-card-title">
+                    <i class="bi bi-alarm text-warning"></i> Open Follow-ups
+                </div>
+                <span class="badge bg-warning text-dark">@Model.OpenFollowUps.Count</span>
+            </div>
+            <div class="section-card-body">
+                @if (!Model.OpenFollowUps.Any())
+                {
+                    <div class="empty-state">
+                        <i class="bi bi-check-circle"></i>
+                        All caught up!
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Contact</th>
+                                    <th>Description</th>
+                                    <th>Due</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var f in Model.OpenFollowUps)
+                                {
+                                    var isOverdue = f.DueDate < DateTime.Today;
+                                    <tr>
+                                        <td>
+                                            <a asp-controller="Contacts" asp-action="Detail"
+                                               asp-route-id="@f.ContactId" class="fw-600 text-decoration-none">
+                                                @f.ContactName
+                                            </a>
+                                        </td>
+                                        <td class="text-muted" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                                            @f.Description
+                                        </td>
+                                        <td class="@(isOverdue ? "overdue" : "text-muted-sm")">
+                                            @if (isOverdue) { <i class="bi bi-exclamation-circle me-1"></i> }
+                                            @f.DueDate.ToString("MMM d")
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

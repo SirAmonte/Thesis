@@ -1,0 +1,210 @@
+@model ContactManagementApp.WebUI.ViewModels.ContactDetailViewModel
+@{
+    var c = Model.Contact;
+    ViewData["Title"] = $"{c.FirstName} {c.LastName}";
+}
+
+<div class="page-header">
+    <div class="d-flex align-items-center gap-3">
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <h1 class="page-title mb-0">@c.FirstName @c.LastName</h1>
+        <span class="badge-type badge-@c.Type.ToLower()">@c.Type</span>
+    </div>
+    <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-primary btn-sm">
+        <i class="bi bi-pencil me-1"></i> Edit Contact
+    </a>
+</div>
+
+<div class="section-card mb-4">
+    <div class="section-card-header">
+        <div class="section-card-title"><i class="bi bi-person-circle text-primary"></i> Contact Information</div>
+        <span class="text-muted-sm">Added @c.CreatedAt.ToString("MMMM d, yyyy")</span>
+    </div>
+    <div class="p-4">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="text-muted-sm mb-1">Full Name</div>
+                <div class="fw-600">@c.FirstName @c.LastName</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted-sm mb-1">Email</div>
+                <div><a href="mailto:@c.Email" class="text-decoration-none">@c.Email</a></div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted-sm mb-1">Phone</div>
+                <div><a href="tel:@c.Phone" class="text-decoration-none">@c.Phone</a></div>
+            </div>
+            @if (!string.IsNullOrEmpty(c.Address) || !string.IsNullOrEmpty(c.City))
+            {
+                <div class="col-md-12 mt-3">
+                    <div class="text-muted-sm mb-1">Location</div>
+                    <div class="fw-600">@c.Address, @c.City</div>
+                </div>
+            }
+            @if (c.Latitude.HasValue && c.Longitude.HasValue)
+            {
+                <div class="col-12 mt-3">
+                    <div id="contact-map" style="height: 300px; border-radius: 8px;"></div>
+                </div>
+            }
+            @if (!string.IsNullOrEmpty(c.Notes))
+            {
+                <div class="col-12 mt-3">
+                    <div class="text-muted-sm mb-1">Notes</div>
+                    <div class="p-3 rounded" style="background:#f8faff;font-size:.875rem;">@c.Notes</div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="section-card mb-4">
+    <div class="section-card-header">
+        <div class="section-card-title">
+            <i class="bi bi-chat-dots text-primary"></i> Interactions
+            <span class="badge bg-light text-dark ms-1">@Model.Interactions.Count</span>
+        </div>
+        <a asp-controller="Interactions" asp-action="Create" asp-route-contactId="@c.Id" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i> Add Interaction
+        </a>
+    </div>
+    <div class="section-card-body">
+        @if (!Model.Interactions.Any())
+        {
+            <div class="empty-state">
+                <i class="bi bi-chat-dots"></i> No interactions yet.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0">
+                    <thead>
+                        <tr><th>Type</th><th>Description</th><th>Date</th><th>By</th><th style="width:60px;"></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var i in Model.Interactions)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-controller="Interactions" asp-action="Edit" asp-route-id="@i.Id" class="text-decoration-none text-dark">
+                                        <span class="badge-type badge-@i.Type.ToLower()">@i.Type</span>
+                                    </a>
+                                </td>
+                                <td style="max-width:350px;">@i.Description</td>
+                                <td class="text-muted-sm">@i.Date.ToString("MMM d, yyyy")</td>
+                                <td class="text-muted-sm">@i.User?.Username</td>
+                                <td>
+                                    <form asp-controller="Interactions" asp-action="Delete" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@i.Id" />
+                                        <input type="hidden" name="contactId" value="@c.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                onclick="return confirm('Delete this interaction?')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="section-card">
+    <div class="section-card-header">
+        <div class="section-card-title">
+            <i class="bi bi-alarm text-warning"></i> Follow-ups
+            <span class="badge bg-light text-dark ms-1">@Model.FollowUps.Count</span>
+        </div>
+        <a asp-controller="FollowUps" asp-action="Create" asp-route-contactId="@c.Id" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i> Add Follow-up
+        </a>
+    </div>
+    <div class="section-card-body">
+        @if (!Model.FollowUps.Any())
+        {
+            <div class="empty-state">
+                <i class="bi bi-alarm"></i> No follow-ups yet.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0">
+                    <thead>
+                        <tr><th>Description</th><th>Due Date</th><th>Assigned To</th><th>Status</th><th style="width:120px;"></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var f in Model.FollowUps)
+                        {
+                            var isOverdue = f.DueDate < DateTime.Today && f.Status == "Open";
+                            <tr>
+                                <td style="max-width:280px;">
+                                    <a asp-controller="FollowUps" asp-action="Edit" asp-route-id="@f.Id" class="text-decoration-none text-dark">
+                                        @f.Description
+                                    </a>
+                                </td>
+                                <td class="@(isOverdue ? "overdue" : "text-muted-sm")">
+                                    @if (isOverdue) { <i class="bi bi-exclamation-circle me-1"></i> }
+                                    @f.DueDate.ToString("MMM d, yyyy")
+                                </td>
+                                <td class="text-muted-sm">@f.AssignedUser?.Username</td>
+                                <td>
+                                    <span class="badge-type badge-@f.Status.ToLower()">@f.Status</span>
+                                </td>
+                                <td>
+                                    <div class="action-btns">
+                                        <form asp-controller="FollowUps" asp-action="ToggleStatus" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@f.Id" />
+                                            <input type="hidden" name="contactId" value="@c.Id" />
+                                            <button type="submit" class="btn btn-sm @(f.Status == "Open" ? "btn-outline-success" : "btn-outline-secondary")"
+                                                    title="Toggle status">
+                                                <i class="bi @(f.Status == "Open" ? "bi-check-lg" : "bi-arrow-counterclockwise")"></i>
+                                            </button>
+                                        </form>
+                                        <form asp-controller="FollowUps" asp-action="Delete" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@f.Id" />
+                                            <input type="hidden" name="contactId" value="@c.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                    onclick="return confirm('Delete this follow-up?')">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    @if (c.Latitude.HasValue && c.Longitude.HasValue)
+    {
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                var map = L.map('contact-map').setView([@c.Latitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), @c.Longitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)], 13);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '© OpenStreetMap'
+                }).addTo(map);
+                L.marker([@c.Latitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), @c.Longitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)])
+                    .addTo(map)
+                    .bindPopup("<b>@c.FirstName @c.LastName</b><br>@c.Address, @c.City");
+            });
+        </script>
+    }
+}

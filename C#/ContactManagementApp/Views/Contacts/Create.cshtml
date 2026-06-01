@@ -1,0 +1,73 @@
+@model ContactManagementApp.WebUI.ViewModels.ContactFormViewModel
+@{
+    ViewData["Title"] = "Add Contact";
+}
+
+<div class="page-header">
+    <div class="d-flex align-items-center gap-3">
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+        <h1 class="page-title mb-0">Add Contact</h1>
+    </div>
+</div>
+
+<div class="form-card">
+    <form asp-action="Create" method="post" novalidate>
+        @Html.AntiForgeryToken()
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label asp-for="FirstName" class="form-label"></label>
+                <input asp-for="FirstName" class="form-control" placeholder="John" />
+                <span asp-validation-for="FirstName" class="text-danger" style="font-size:.78rem;"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="LastName" class="form-label"></label>
+                <input asp-for="LastName" class="form-control" placeholder="Smith" />
+                <span asp-validation-for="LastName" class="text-danger" style="font-size:.78rem;"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" placeholder="john@example.com" type="email" />
+                <span asp-validation-for="Email" class="text-danger" style="font-size:.78rem;"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Phone" class="form-label"></label>
+                <input asp-for="Phone" class="form-control" placeholder="+1 555 000 0000" />
+                <span asp-validation-for="Phone" class="text-danger" style="font-size:.78rem;"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Type" class="form-label"></label>
+                <select asp-for="Type" asp-items="Model.TypeOptions" class="form-select">
+                    <option value="">Select type…</option>
+                </select>
+                <span asp-validation-for="Type" class="text-danger" style="font-size:.78rem;"></span>
+            </div>
+            <div class="col-md-6"></div>
+            <div class="col-md-6">
+                <label asp-for="Address" class="form-label"></label>
+                <input asp-for="Address" class="form-control" placeholder="123 Main St" />
+                <span asp-validation-for="Address" class="text-danger" style="font-size:.78rem;"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="City" class="form-label"></label>
+                <input asp-for="City" class="form-control" placeholder="New York" />
+                <span asp-validation-for="City" class="text-danger" style="font-size:.78rem;"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Notes" class="form-label"></label>
+                <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Optional notes…"></textarea>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i> Create Contact
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

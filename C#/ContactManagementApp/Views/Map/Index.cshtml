@@ -1,0 +1,190 @@
+@model List<ContactManagementApp.WebUI.Models.Contact>
+@{
+    ViewData["Title"] = "Map";
+}
+
+<style>
+    html, body {
+        height: 100%;
+        margin: 0;
+    }
+
+    main,
+    .container,
+    .container-fluid {
+        max-width: 100% !important;
+        width: 100% !important;
+        height: 100vh !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        position: absolute !important;
+        top: 0 !important;
+        left: 0 !important;
+    }
+
+    #global-map {
+        height: 100vh !important;
+        margin-left: 250px !important;
+        width: calc(100vw - 250px) !important;
+        position: relative;
+    }
+
+    .map-search {
+        position: absolute;
+        top: 20px;
+        left: 80px;
+        z-index: 1000;
+        display: flex;
+        gap: 10px;
+        background: white;
+        padding: 10px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .map-search input {
+        width: 250px;
+        padding: 10px 12px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        outline: none;
+    }
+
+    .map-search button {
+        padding: 10px 16px;
+        border: none;
+        border-radius: 8px;
+        background: #0d6efd;
+        color: white;
+        cursor: pointer;
+        font-weight: 600;
+    }
+
+    .map-search button:hover {
+        background: #0b5ed7;
+    }
+</style>
+
+<div id="global-map">
+    <div class="map-search">
+        <input type="search" placeholder="Search address..." id="address-search" />
+        <button type="button" id="search-btn">Search</button>
+    </div>
+</div>
+
+@section Scripts {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet-routing-machine/3.2.12/leaflet-routing-machine.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-routing-machine/3.2.12/leaflet-routing-machine.min.js"></script>
+
+    <script>
+        var currentRoutingControl = null;
+
+        document.addEventListener('DOMContentLoaded', function () {
+            var map = L.map('global-map').setView([50.8503, 4.3517], 12);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+
+            var markers = [];
+            var searchMarker = null;
+
+            window.berekenRoute = function (destLat, destLng) {
+                console.log("Route berekenen naar:", destLat, destLng);
+
+                function tekenRoutelijn(startLat, startLng) {
+                    if (currentRoutingControl) {
+                        map.removeControl(currentRoutingControl);
+                    }
+
+                    currentRoutingControl = L.Routing.control({
+                        waypoints: [
+                            L.latLng(startLat, startLng),
+                            L.latLng(destLat, destLng)
+                        ],
+                        lineOptions: {
+                            styles: [{ color: '#0078ff', opacity: 0.8, weight: 6 }]
+                        },
+                        router: L.Routing.osrmv1({
+                            serviceUrl: 'https://router.project-osrm.org/route/v1'
+                        }),
+                        show: true,
+                        addWaypoints: false
+                    }).addTo(map);
+                }
+
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        function (position) {
+                            tekenRoutelijn(position.coords.latitude, position.coords.longitude);
+                        },
+                        function (error) {
+                            console.warn("GPS geweigerd of mislukt. Fallback naar Brussel.");
+                            tekenRoutelijn(50.8503, 4.3517);
+                        },
+                        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+                    );
+                } else {
+                    tekenRoutelijn(50.8503, 4.3517);
+                }
+            };
+
+            @foreach (var c in Model)
+            {
+                <text>
+                var lat = @c.Latitude!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                var lon = @c.Longitude!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                var marker = L.marker([lat, lon]).addTo(map);
+
+                var popupContent = `
+                    <div style="font-family: 'Inter', sans-serif;">
+                        <div style="font-weight: 600; font-size: 1.1em; margin-bottom: 4px;">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(c.FirstName + " " + c.LastName).Trim('"'))</div>
+                        <div style="color: #666; margin-bottom: 12px;">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(c.Address + ", " + c.City).Trim('"'))</div>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <a href="/Contacts/Detail/@c.Id" style="color: #0d6efd; text-decoration: none; font-weight: 500;">View Details</a>
+                            <button onclick="window.berekenRoute(${lat}, ${lon})"
+                                style="background: #0078ff; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 11px;">
+                                Toon Route
+                            </button>
+                        </div>
+                    </div>
+                `;
+                marker.bindPopup(popupContent);
+                markers.push([lat, lon]);
+                </text>
+            }
+
+            document.getElementById('search-btn').addEventListener('click', async function () {
+                var address = document.getElementById('address-search').value;
+
+                if (!address) return;
+
+                var response = await fetch(`/Map/SearchAddress?address=${encodeURIComponent(address)}`);
+
+                if (!response.ok) {
+                    alert('Address not found');
+                    return;
+                }
+
+                var data = await response.json();
+
+                map.flyTo([data.latitude, data.longitude], 15, {
+                    animate: true,
+                    duration: 2
+                });
+
+                if (searchMarker) {
+                    map.removeLayer(searchMarker);
+                }
+
+                searchMarker = L.marker([data.latitude, data.longitude])
+                    .addTo(map)
+                    .bindPopup(`Lat: ${data.latitude} Long: ${data.longitude}`)
+                    .openPopup();
+                });
+            });
+    </script>
+}

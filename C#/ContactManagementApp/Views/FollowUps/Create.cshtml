@@ -1,0 +1,48 @@
+@model ContactManagementApp.WebUI.ViewModels.FollowUpFormViewModel
+@{
+    ViewData["Title"] = "Add Follow-up";
+}
+
+<div class="page-header">
+    <div class="d-flex align-items-center gap-3">
+        <a asp-controller="Contacts" asp-action="Detail" asp-route-id="@Model.ContactId" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <h1 class="page-title mb-0">Add Follow-up</h1>
+    </div>
+</div>
+
+<div class="section-card">
+    <div class="p-4">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ContactId" />
+            <div asp-validation-summary="All" class="text-danger mb-3"></div>
+            
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label">Description</label>
+                <textarea asp-for="Description" class="form-control" rows="3" required placeholder="What needs to be done?"></textarea>
+            </div>
+            <div class="mb-3">
+                <label asp-for="DueDate" class="form-label">Due Date</label>
+                <input asp-for="DueDate" type="date" class="form-control" required />
+            </div>
+            
+            @if (User.IsInRole("Administrator"))
+            {
+                <div class="mb-4">
+                    <label asp-for="AssignedTo" class="form-label">Assign To</label>
+                    <select asp-for="AssignedTo" class="form-select" asp-items="Model.UserOptions">
+                    </select>
+                </div>
+            }
+            
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i> Add Follow-up
+                </button>
+                <a asp-controller="Contacts" asp-action="Detail" asp-route-id="@Model.ContactId" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
